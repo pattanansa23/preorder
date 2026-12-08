@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>พรีออเดอร์ + QR พร้อมเพย์</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#6b7380;--bd:#e1e4e8;--pri:#06c755;--pri2:#049a42;--warn:#e8590c}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1e2126;--tx:#eceff3;--mut:#9aa3af;--bd:#2f343b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"Noto Sans Thai",system-ui,-apple-system,sans-serif;line-height:1.5}
+.w{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 12px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+input{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:15px;font-family:inherit}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.g{grid-template-columns:1fr}}
+button,a.btn{border:0;border-radius:8px;padding:9px 12px;font-size:14px;cursor:pointer;background:var(--pri);color:#fff;font-family:inherit;text-decoration:none;display:inline-block}
+.s{background:var(--bd)!important;color:var(--tx)!important}
+.d{background:none!important;color:var(--warn)!important;padding:4px 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.it{border-top:1px solid var(--bd);padding:10px 0}
+.it:first-child{border-top:0}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bd);color:var(--mut)}
+.tag.ok{background:#d3f9d8;color:#1b6e2d}
+.mut{color:var(--mut);font-size:13px}
+#cust{display:none;max-width:420px;margin:0 auto;padding:16px;text-align:center}
+#cust img{width:100%;border-radius:12px;background:#fff;border:1px solid var(--bd)}
+#cust .row{justify-content:center}
+#m{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#m .b{background:var(--card);border-radius:14px;padding:16px;max-width:340px;width:100%;text-align:center}
+#m img{width:100%;border-radius:8px}
+</style>
+</head>
+<body>
+
+<!-- ===== หน้าลูกค้า (เปิดจากลิงก์ ?d=...) ===== -->
+<div id="cust">
+ <img id="ci" alt="QR พร้อมเพย์">
+ <div class="row"><a class="btn" id="cdl" download="QR-payment.png">⬇️ บันทึกรูป QR</a></div>
+ <p class="mut">ถ้าปุ่มบันทึกไม่ทำงาน ให้กดค้างที่รูป QR แล้วเลือก "บันทึกรูปภาพ" หรือแคปหน้าจอ แล้วเปิดแอปธนาคารเพื่อสแกนจากรูป<br>โอนเสร็จแล้วส่งสลิปในแชทไลน์ได้เลย</p>
+ <p class="mut" id="cerr"></p>
+</div>
+
+<!-- ===== หน้าแอดมิน ===== -->
+<div class="w" id="admin">
+<h1>🛍️ พรีออเดอร์ + QR พร้อมเพย์ (ลิงก์รายลูกค้า)</h1>
+
+<div class="c">
+ <b>ตั้งค่าร้าน</b>
+ <div class="g">
+  <div><label>ชื่อร้าน</label><input id="shop" placeholder="เช่น ร้านพรีออเดอร์ญี่ปุ่น"></div>
+  <div><label>พร้อมเพย์ (เบอร์ 10 หลัก หรือเลข ปชช. 13 หลัก)</label><input id="pid" inputmode="numeric" placeholder="0812345678"></div>
+ </div>
+ <label>ที่อยู่เว็บนี้ (ใช้สร้างลิงก์ให้ลูกค้า ใส่ตอนที่โฮสต์แล้ว เช่น https://ชื่อ.github.io/preorder/)</label>
+ <input id="base" placeholder="เว้นว่างได้ ถ้าเปิดจากเว็บที่โฮสต์อยู่แล้ว">
+ <div class="mut" style="margin-top:6px">ข้อมูลออเดอร์เก็บในเบราว์เซอร์เครื่องนี้เท่านั้น</div>
+</div>
+
+<div class="c">
+ <b>เพิ่มออเดอร์</b>
+ <div class="g">
+  <div><label>ชื่อลูกค้า / ชื่อไลน์</label><input id="nm"></div>
+  <div><label>สินค้า</label><input id="itm"></div>
+  <div><label>รอบ 1: ค่าสินค้า (บาท)</label><input id="r1" type="number" inputmode="decimal" min="0" step="0.01"></div>
+  <div><label>รอบ 2: ค่านำเข้า+ค่าส่งในไทย (ใส่ทีหลังได้)</label><input id="r2" type="number" inputmode="decimal" min="0" step="0.01"></div>
+ </div>
+ <div class="row"><button id="add">เพิ่มออเดอร์</button></div>
+</div>
+
+<div class="c"><b>รายการออเดอร์</b><div id="list"></div></div>
+</div>
+
+<div id="m"><div class="b">
+ <img id="mi" alt="QR">
+ <div class="mut" id="mlink" style="word-break:break-all;margin:8px 0"></div>
+ <button class="s" id="cl">ปิด</button>
+</div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const fmt=n=>Number(n).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- PromptPay payload ---------- */
+function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++){c=(c&0x8000)?((c<<1)^0x1021):(c<<1);c&=0xFFFF}}return c.toString(16).toUpperCase().padStart(4,'0')}
+function payload(id,amt){
+ id=String(id).replace(/\D/g,'');
+ const t=id.length>=15?'03':id.length>=13?'02':'01';
+ const v=t==='01'?'0066'+id.replace(/^0/,''):id;
+ const f=(k,x)=>k+String(x.length).padStart(2,'0')+x;
+ let p=f('00','01')+f('01','12')+f('29',f('00','A000000677010111')+f(t,v))+f('53','764')+f('54',amt.toFixed(2))+f('58','TH')+'6304';
+ return p+crc16(p);
+}
+
+/* ---------- การ์ด QR (รูป PNG) ---------- */
+function card(d){ // d: {s shop, i pid, n name, r round, a amount}
+ return new Promise((res,rej)=>{
+  const qr=qrcode(0,'M');qr.addData(payload(d.i,d.a));qr.make();
+  const im=new Image();
+  im.onload=()=>{
+   const c=document.createElement('canvas');c.width=520;c.height=700;
+   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,520,700);
+   x.fillStyle='#111';x.textAlign='center';
+   x.font='bold 26px sans-serif';x.fillText(d.s||'ชำระเงินผ่านพร้อมเพย์',260,50);
+   x.font='20px sans-serif';x.fillText(d.n+' · รอบ '+d.r+(d.r==1?' (ค่าสินค้า)':' (ค่านำเข้า+ค่าส่ง)'),260,88);
+   x.imageSmoothingEnabled=false;x.drawImage(im,60,110,400,400);
+   x.fillStyle='#049a42';x.font='bold 44px sans-serif';x.fillText(fmt(d.a)+' บาท',260,580);
+   x.fillStyle='#666';x.font='18px sans-serif';
+   x.fillText('สแกนจ่ายได้ทุกแอปธนาคาร ยอดถูกล็อกแล้ว',260,625);
+   x.fillText('โอนแล้วส่งสลิปในแชทได้เลยค่ะ',260,655);
+   res(c.toDataURL('image/png'));
+  };
+  im.onerror=rej;im.src=qr.createDataURL(8,3);
+ });
+}
+
+/* ---------- เข้ารหัสข้อมูลลงลิงก์ ---------- */
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));
+
+/* ---------- โหมดลูกค้า ---------- */
+const Q=new URLSearchParams(location.search).get('d');
+if(Q){
+ $('#admin').style.display='none';$('#cust').style.display='block';
+ try{
+  const d=dec(Q);
+  if(!(d.a>0)||!d.i) throw 0;
+  card(d).then(u=>{$('#ci').src=u;$('#cdl').href=u;$('#cdl').download='QR-'+d.n+'-รอบ'+d.r+'.png'})
+   .catch(()=>{$('#cerr').textContent='สร้าง QR ไม่สำเร็จ ลองรีเฟรชหน้านี้'});
+ }catch(e){$('#cerr').textContent='ลิงก์ไม่ถูกต้อง กรุณาขอลิงก์ใหม่จากร้าน'}
+} else {
+
+/* ---------- โหมดแอดมิน ---------- */
+function load(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v||d}catch(e){return d}}
+function save(){try{localStorage.setItem('pp_set',JSON.stringify(S));localStorage.setItem('pp_orders',JSON.stringify(O))}catch(e){}}
+let S=load('pp_set',{id:'',shop:'',base:''}),O=load('pp_orders',[]);
+
+function baseUrl(){let b=(S.base||'').trim();if(!b&&/^https?:$/.test(location.protocol)&&location.pathname!=='srcdoc'){b=location.origin+location.pathname}if(!/^https?:\/\/[^\/]+\.[^\/]+/.test(b))return '';return b.split('?')[0].split('#')[0]}
+function mk(i,n){const o=O[i];return {s:S.shop,i:S.id,n:o.nm,r:n,a:o['r'+n]}}
+function link(i,n){return baseUrl()+'?d='+enc(mk(i,n))}
+function ready(){
+ if(String(S.id).replace(/\D/g,'').length<10){$('#pid').focus();$('#pid').style.outline='2px solid var(--warn)';return false}
+ if(!baseUrl()){$('#base').focus();$('#base').style.outline='2px solid var(--warn)';showLink('ยังสร้างลิงก์ไม่ได้: ต้องนำไฟล์นี้ไปโฮสต์บนเว็บก่อน (เช่น GitHub Pages) แล้วใส่ที่อยู่เว็บในช่อง "ที่อยู่เว็บนี้" ขึ้นต้นด้วย https://');return false}
+ return true}
+async function copyText(t){
+ try{await navigator.clipboard.writeText(t);return true}catch(_){}
+ try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(_){return false}
+}
+
+function render(){
+ const L=$('#list');
+ if(!O.length){L.innerHTML='<div class="mut" style="padding:8px 0">ยังไม่มีออเดอร์</div>';return}
+ L.innerHTML=O.map((o,i)=>{
+  const rd=n=>{const a=o['r'+n],p=o['p'+n];
+   return `<div class="row"><span>รอบ ${n}:</span>
+   <input style="width:110px" type="number" inputmode="decimal" min="0" step="0.01" value="${a||''}" placeholder="ยอด" data-a="${i}-${n}">
+   <span class="tag ${p?'ok':''}">${p?'จ่ายแล้ว':'รอชำระ'}</span>
+   ${a?`<button data-c="${i}-${n}">📋 คัดลอกลิงก์</button><button data-l="${i}-${n}">ส่งไลน์</button><button class="s" data-q="${i}-${n}">ดู QR</button><button class="s" data-p="${i}-${n}">${p?'ยกเลิกจ่ายแล้ว':'จ่ายแล้ว ✓'}</button>`:''}</div>`};
+  return `<div class="it"><b>${esc(o.nm)}</b> <span class="mut">${esc(o.itm||'')}</span>${rd(1)}${rd(2)}
+   <div class="row"><button class="d" data-d="${i}">ลบออเดอร์</button></div></div>`}).join('');
+}
+
+$('#add').onclick=()=>{
+ const nm=$('#nm').value.trim();if(!nm){$('#nm').focus();return}
+ O.unshift({nm,itm:$('#itm').value.trim(),r1:+$('#r1').value||0,r2:+$('#r2').value||0,p1:false,p2:false});
+ ['nm','itm','r1','r2'].forEach(k=>$('#'+k).value='');save();render();
+};
+[['shop','shop'],['pid','id'],['base','base']].forEach(([el,k])=>{
+ $('#'+el).value=S[k]||'';
+ $('#'+el).oninput=()=>{S[k]=$('#'+el).value;$('#pid').style.outline='';$('#base').style.outline='';save()}
+});
+
+function showLink(u){ // ใช้เมื่อคัดลอกอัตโนมัติไม่ได้
+ $('#mi').removeAttribute('src');$('#mi').style.display='none';
+ $('#mlink').textContent=u;$('#m').style.display='flex';
+}
+$('#cl').onclick=()=>$('#m').style.display='none';
+
+$('#list').onclick=async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const d=b.dataset;
+ if(d.d!==undefined){if(d.sure){O.splice(+d.d,1);save();render()}else{d.sure=1;b.textContent='กดอีกครั้งเพื่อยืนยันลบ'}return}
+ const [i,n]=(d.c||d.l||d.q||d.p||'').split('-');
+ if(d.p){O[i]['p'+n]=!O[i]['p'+n];save();render();return}
+ if(!ready())return;
+ if(d.c){const u=link(i,n);
+  if(await copyText(u)){b.textContent='✓ คัดลอกแล้ว';setTimeout(()=>b.textContent='📋 คัดลอกลิงก์',1500)}else showLink(u)}
+ if(d.l){const o=O[i];const u=link(i,n);
+  const msg='สวัสดีค่ะ คุณ'+o.nm+'\nยอดชำระรอบ '+n+(n==1?' (ค่าสินค้า)':' (ค่านำเข้า+ค่าส่งในไทย)')+' '+fmt(o['r'+n])+' บาท\nกดลิงก์เพื่อรับ QR สแกนจ่ายได้เลยค่ะ\n'+u;
+  window.open('https://line.me/R/share?text='+encodeURIComponent(msg),'_blank')}
+ if(d.q){card(mk(i,n)).then(u=>{$('#mi').src=u;$('#mi').style.display='block';$('#mlink').textContent='';$('#m').style.display='flex'})}
+};
+$('#list').onchange=e=>{const t=e.target;if(t.dataset.a){const [i,n]=t.dataset.a.split('-');O[i]['r'+n]=+t.value||0;O[i]['p'+n]=false;save();render()}};
+render();
+}
+</script>
+</body>
+</html>
