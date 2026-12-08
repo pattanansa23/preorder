@@ -39,8 +39,8 @@ button,a.btn{border:0;border-radius:8px;padding:9px 12px;font-size:14px;cursor:p
 <!-- ===== หน้าลูกค้า (เปิดจากลิงก์ ?d=...) ===== -->
 <div id="cust">
  <img id="ci" alt="QR พร้อมเพย์">
- <div class="row"><a class="btn" id="cdl" download="QR-payment.png">⬇️ บันทึกรูป QR</a></div>
- <p class="mut">ถ้าปุ่มบันทึกไม่ทำงาน ให้กดค้างที่รูป QR แล้วเลือก "บันทึกรูปภาพ" หรือแคปหน้าจอ แล้วเปิดแอปธนาคารเพื่อสแกนจากรูป<br>โอนเสร็จแล้วส่งสลิปในแชทไลน์ได้เลย</p>
+ <div class="row"><button id="cdl">⬇️ บันทึกรูป QR ลงเครื่อง</button></div>
+ <p class="mut">กดปุ่มด้านบนแล้วเลือก "บันทึกรูปภาพ" รูปจะเข้าแกลเลอรี แล้วเปิดแอปธนาคารเลือกสแกนจากรูป<br>โอนเสร็จแล้วส่งสลิปในแชทไลน์ได้เลย</p>
  <p class="mut" id="cerr"></p>
 </div>
 
@@ -121,6 +121,17 @@ function card(d){ // d: {s shop, i pid, n name, r round, a amount}
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));
 
+/* ---------- บันทึกรูปลงเครื่อง ---------- */
+async function savePng(u,name){
+ const blob=await (await fetch(u)).blob();
+ const f=new File([blob],name,{type:'image/png'});
+ try{ // มือถือ: เปิดเมนูแชร์/บันทึกรูป (iPhone เลือก "บันทึกรูปภาพ", Android เลือกบันทึก/แกลเลอรี)
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}
+ }catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+
 /* ---------- โหมดลูกค้า ---------- */
 const Q=new URLSearchParams(location.search).get('d');
 if(Q){
@@ -128,7 +139,7 @@ if(Q){
  try{
   const d=dec(Q);
   if(!(d.a>0)||!d.i) throw 0;
-  card(d).then(u=>{$('#ci').src=u;$('#cdl').href=u;$('#cdl').download='QR-'+d.n+'-รอบ'+d.r+'.png'})
+  card(d).then(u=>{$('#ci').src=u;$('#cdl').onclick=()=>savePng(u,'QR-'+d.n+'-รอบ'+d.r+'.png')})
    .catch(()=>{$('#cerr').textContent='สร้าง QR ไม่สำเร็จ ลองรีเฟรชหน้านี้'});
  }catch(e){$('#cerr').textContent='ลิงก์ไม่ถูกต้อง กรุณาขอลิงก์ใหม่จากร้าน'}
 } else {
@@ -158,7 +169,7 @@ function render(){
    return `<div class="row"><span>รอบ ${n}:</span>
    <input style="width:110px" type="number" inputmode="decimal" min="0" step="0.01" value="${a||''}" placeholder="ยอด" data-a="${i}-${n}">
    <span class="tag ${p?'ok':''}">${p?'จ่ายแล้ว':'รอชำระ'}</span>
-   ${a?`<button data-c="${i}-${n}">📋 คัดลอกลิงก์</button><button data-l="${i}-${n}">ส่งไลน์</button><button class="s" data-q="${i}-${n}">ดู QR</button><button class="s" data-p="${i}-${n}">${p?'ยกเลิกจ่ายแล้ว':'จ่ายแล้ว ✓'}</button>`:''}</div>`};
+   ${a?`<button data-c="${i}-${n}">📋 คัดลอกลิงก์</button><button class="s" data-q="${i}-${n}">ดู QR</button><button class="s" data-p="${i}-${n}">${p?'ยกเลิกจ่ายแล้ว':'จ่ายแล้ว ✓'}</button>`:''}</div>`};
   return `<div class="it"><b>${esc(o.nm)}</b> <span class="mut">${esc(o.itm||'')}</span>${rd(1)}${rd(2)}
    <div class="row"><button class="d" data-d="${i}">ลบออเดอร์</button></div></div>`}).join('');
 }
@@ -183,14 +194,11 @@ $('#list').onclick=async e=>{
  const b=e.target.closest('button');if(!b)return;
  const d=b.dataset;
  if(d.d!==undefined){if(d.sure){O.splice(+d.d,1);save();render()}else{d.sure=1;b.textContent='กดอีกครั้งเพื่อยืนยันลบ'}return}
- const [i,n]=(d.c||d.l||d.q||d.p||'').split('-');
+ const [i,n]=(d.c||d.q||d.p||'').split('-');
  if(d.p){O[i]['p'+n]=!O[i]['p'+n];save();render();return}
  if(!ready())return;
  if(d.c){const u=link(i,n);
   if(await copyText(u)){b.textContent='✓ คัดลอกแล้ว';setTimeout(()=>b.textContent='📋 คัดลอกลิงก์',1500)}else showLink(u)}
- if(d.l){const o=O[i];const u=link(i,n);
-  const msg='สวัสดีค่ะ คุณ'+o.nm+'\nยอดชำระรอบ '+n+(n==1?' (ค่าสินค้า)':' (ค่านำเข้า+ค่าส่งในไทย)')+' '+fmt(o['r'+n])+' บาท\nกดลิงก์เพื่อรับ QR สแกนจ่ายได้เลยค่ะ\n'+u;
-  window.open('https://line.me/R/share?text='+encodeURIComponent(msg),'_blank')}
  if(d.q){card(mk(i,n)).then(u=>{$('#mi').src=u;$('#mi').style.display='block';$('#mlink').textContent='';$('#m').style.display='flex'})}
 };
 $('#list').onchange=e=>{const t=e.target;if(t.dataset.a){const [i,n]=t.dataset.a.split('-');O[i]['r'+n]=+t.value||0;O[i]['p'+n]=false;save();render()}};
